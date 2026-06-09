@@ -1,0 +1,138 @@
+@if (!isAuthPage && auth.isLoggedIn()) {
+<!-- SIDEBAR -->
+<aside class="sidebar" [class.open]="sidebarOpen()">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">SA</div>
+    <div>
+      <div class="sidebar-title">Student Affairs</div>
+      <div class="sidebar-subtitle">Management System</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">Main</div>
+    <a class="nav-item" routerLink="/dashboard" routerLinkActive="active" (click)="sidebarOpen.set(false)">
+      <span class="nav-icon">📊</span>
+      <span class="nav-text">Dashboard</span>
+    </a>
+
+    <div class="nav-section-title">Management</div>
+    <a class="nav-item" routerLink="/students" routerLinkActive="active" (click)="sidebarOpen.set(false)">
+      <span class="nav-icon">🎓</span>
+      <span class="nav-text">Students</span>
+    </a>
+    <a class="nav-item" routerLink="/courses" routerLinkActive="active" (click)="sidebarOpen.set(false)">
+      <span class="nav-icon">📚</span>
+      <span class="nav-text">Courses</span>
+    </a>
+    <a class="nav-item" routerLink="/tracks" routerLinkActive="active" (click)="sidebarOpen.set(false)">
+      <span class="nav-icon">🛤️</span>
+      <span class="nav-text">Tracks</span>
+    </a>
+
+    @if (auth.isEmployee() || auth.isAdmin()) {
+      <div class="nav-section-title">Records</div>
+      <a class="nav-item" routerLink="/attendance" routerLinkActive="active" (click)="sidebarOpen.set(false)">
+        <span class="nav-icon">✅</span>
+        <span class="nav-text">Attendance</span>
+      </a>
+      <a class="nav-item" routerLink="/grades" routerLinkActive="active" (click)="sidebarOpen.set(false)">
+        <span class="nav-icon">📝</span>
+        <span class="nav-text">Grades</span>
+      </a>
+      <a class="nav-item" routerLink="/reports" routerLinkActive="active" (click)="sidebarOpen.set(false)">
+        <span class="nav-icon">📈</span>
+        <span class="nav-text">Reports</span>
+      </a>
+    }
+
+    @if (auth.isAdmin()) {
+      <div class="nav-section-title">Administration</div>
+      <a class="nav-item" routerLink="/admin" routerLinkActive="active" (click)="sidebarOpen.set(false)">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-text">Admin Panel</span>
+      </a>
+    }
+  </nav>
+
+  <div style="padding: 16px; border-top: 1px solid var(--border-color);">
+    <a class="nav-item" (click)="logout()">
+      <span class="nav-icon">🚪</span>
+      <span class="nav-text">Logout</span>
+    </a>
+  </div>
+</aside>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <button class="header-btn mobile-menu" (click)="toggleSidebar()">☰</button>
+  </div>
+  <div class="header-right">
+    <!-- Notifications Bell -->
+    @if (auth.isEmployee() || auth.isAdmin()) {
+      <div style="position: relative;">
+        <button class="header-btn" (click)="toggleNotifications()" title="Notifications">
+          🔔
+          @if (unreadCount() > 0) {
+            <span class="badge">{{ unreadCount() }}</span>
+          }
+        </button>
+
+        @if (showNotifications()) {
+          <div class="notifications-dropdown card" (click)="$event.stopPropagation()">
+            <div class="flex-between mb-12" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px; align-items: center;">
+              <span style="font-weight: 700; font-size: 14px; color: var(--text-primary);">Notifications</span>
+              <button class="btn btn-ghost" style="padding: 2px 8px; font-size: 11px; height: auto;" (click)="markAllAsRead()">Mark all read</button>
+            </div>
+            <div class="notifications-list">
+              @if (!notifications().length) {
+                <div style="text-align: center; padding: 16px; color: var(--text-muted); font-size: 13px;">
+                  No notifications
+                </div>
+              } @else {
+                @for (n of notifications(); track n.id) {
+                  <div class="notification-item" [class.unread]="!n.isRead" (click)="markAsRead(n)">
+                    <div style="font-weight: 600; font-size: 13px; color: var(--text-primary); display: flex; justify-content: space-between;">
+                      <span>{{ currentLang() === 'en' ? n.title : n.titleAr }}</span>
+                      @if (!n.isRead) {
+                        <span style="width: 8px; height: 8px; background: var(--danger-500); border-radius: 50%;"></span>
+                      }
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
+                      {{ currentLang() === 'en' ? n.message : n.messageAr }}
+                    </div>
+                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px; text-align: right;">
+                      {{ n.createdAt | date:'shortTime' }}
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <button class="header-btn" (click)="toggleLang()" title="Toggle Language">
+      {{ currentLang() === 'en' ? 'ع' : 'EN' }}
+    </button>
+    <div class="user-menu">
+      <div class="user-avatar">{{ getInitials() }}</div>
+      <div class="user-info">
+        <span class="user-name">{{ auth.user()?.fullName }}</span>
+        <span class="user-role">{{ auth.user()?.role }}</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN CONTENT -->
+<main class="main-content">
+  <div class="page-container">
+    <router-outlet />
+  </div>
+</main>
+} @else {
+  <router-outlet />
+}
