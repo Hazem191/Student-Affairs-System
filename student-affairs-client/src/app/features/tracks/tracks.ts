@@ -110,16 +110,28 @@ import { Track } from '../../core/models/models';
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label">Track Name (EN) *</label>
-                  <input type="text" class="form-input" [(ngModel)]="form.name" placeholder="Track Name">
+                  <input type="text" class="form-input" [(ngModel)]="form.name" placeholder="Track Name"
+                         [class.error]="submitted() && !form.name">
+                  @if (submitted() && !form.name) {
+                    <div class="form-error">Track name (EN) is required</div>
+                  }
                 </div>
                 <div class="form-group">
                   <label class="form-label">Track Name (Arabic) *</label>
-                  <input type="text" class="form-input" [(ngModel)]="form.nameAr" placeholder="اسم المسار" dir="rtl">
+                  <input type="text" class="form-input" [(ngModel)]="form.nameAr" placeholder="اسم المسار" dir="rtl"
+                         [class.error]="submitted() && !form.nameAr">
+                  @if (submitted() && !form.nameAr) {
+                    <div class="form-error">Track name (Arabic) is required</div>
+                  }
                 </div>
               </div>
               <div class="form-group">
-                <label class="form-label">Description</label>
-                <textarea class="form-input" [(ngModel)]="form.description" placeholder="Track Description"></textarea>
+                <label class="form-label">Description *</label>
+                <textarea class="form-input" [(ngModel)]="form.description" placeholder="Track Description"
+                          [class.error]="submitted() && !form.description"></textarea>
+                @if (submitted() && !form.description) {
+                  <div class="form-error">Description is required</div>
+                }
               </div>
               <div class="form-group flex gap-8" style="align-items:center;">
                 <input type="checkbox" id="trackActive" [(ngModel)]="form.isActive" style="width:18px;height:18px;cursor:pointer;">
@@ -144,6 +156,7 @@ export class TracksComponent implements OnInit {
   loading = signal(true);
   saving = signal(false);
   showAddModal = signal(false);
+  submitted = signal(false);
   editingTrack = signal<Track | null>(null);
   searchTerm = '';
   currentPage = signal(1);
@@ -213,6 +226,7 @@ export class TracksComponent implements OnInit {
   closeModal(): void {
     this.showAddModal.set(false);
     this.editingTrack.set(null);
+    this.submitted.set(false);
     this.form = {
       name: '',
       nameAr: '',
@@ -222,7 +236,8 @@ export class TracksComponent implements OnInit {
   }
 
   saveTrack(): void {
-    if (!this.form.name || !this.form.nameAr) return;
+    this.submitted.set(true);
+    if (!this.form.name || !this.form.nameAr || !this.form.description) return;
     this.saving.set(true);
 
     const editing = this.editingTrack();

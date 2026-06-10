@@ -72,38 +72,44 @@
     <!-- Notifications Bell -->
     @if (auth.isEmployee() || auth.isAdmin()) {
       <div style="position: relative;">
-        <button class="header-btn" (click)="toggleNotifications()" title="Notifications">
+        <button class="header-btn notification-bell-btn" (click)="toggleNotifications()" title="Notifications">
           🔔
-          @if (unreadCount() > 0) {
-            <span class="badge">{{ unreadCount() }}</span>
+          @if (notif.unreadCount() > 0) {
+            <span class="badge">{{ notif.unreadCount() }}</span>
           }
         </button>
 
-        @if (showNotifications()) {
+        @if (notif.showNotifications()) {
           <div class="notifications-dropdown card" (click)="$event.stopPropagation()">
             <div class="flex-between mb-12" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px; align-items: center;">
-              <span style="font-weight: 700; font-size: 14px; color: var(--text-primary);">Notifications</span>
-              <button class="btn btn-ghost" style="padding: 2px 8px; font-size: 11px; height: auto;" (click)="markAllAsRead()">Mark all read</button>
+              <span style="font-weight: 700; font-size: 14px; color: var(--text-primary);">
+                {{ lang.currentLang() === 'ar' ? 'الإشعارات' : 'Notifications' }}
+              </span>
+              @if (notif.unreadCount() > 0) {
+                <button class="btn btn-ghost" style="padding: 2px 8px; font-size: 11px; height: auto;" (click)="markAllAsRead()">
+                  {{ lang.currentLang() === 'ar' ? 'تحديد الكل كمقروء' : 'Mark all read' }}
+                </button>
+              }
             </div>
             <div class="notifications-list">
-              @if (!notifications().length) {
+              @if (!notif.notifications().length) {
                 <div style="text-align: center; padding: 16px; color: var(--text-muted); font-size: 13px;">
-                  No notifications
+                  {{ lang.currentLang() === 'ar' ? 'لا توجد إشعارات' : 'No notifications' }}
                 </div>
               } @else {
-                @for (n of notifications(); track n.id) {
+                @for (n of notif.notifications(); track n.id) {
                   <div class="notification-item" [class.unread]="!n.isRead" (click)="markAsRead(n)">
                     <div style="font-weight: 600; font-size: 13px; color: var(--text-primary); display: flex; justify-content: space-between;">
-                      <span>{{ currentLang() === 'en' ? n.title : n.titleAr }}</span>
+                      <span>{{ lang.currentLang() === 'en' ? n.title : (n.titleAr || n.title) }}</span>
                       @if (!n.isRead) {
-                        <span style="width: 8px; height: 8px; background: var(--danger-500); border-radius: 50%;"></span>
+                        <span style="width: 8px; height: 8px; background: var(--danger-500); border-radius: 50%; flex-shrink: 0; margin-top: 4px;"></span>
                       }
                     </div>
                     <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
-                      {{ currentLang() === 'en' ? n.message : n.messageAr }}
+                      {{ lang.currentLang() === 'en' ? n.message : (n.messageAr || n.message) }}
                     </div>
                     <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px; text-align: right;">
-                      {{ n.createdAt | date:'shortTime' }}
+                      {{ n.createdAt | date:'short' }}
                     </div>
                   </div>
                 }
@@ -115,7 +121,10 @@
     }
 
     <button class="header-btn" (click)="toggleLang()" title="Toggle Language">
-      {{ currentLang() === 'en' ? 'ع' : 'EN' }}
+      {{ lang.currentLang() === 'en' ? 'ع' : 'EN' }}
+    </button>
+    <button class="header-btn theme-toggle-btn" (click)="theme.toggleTheme()" [title]="theme.isDark() ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+      {{ theme.isDark() ? '☀️' : '🌙' }}
     </button>
     <div class="user-menu">
       <div class="user-avatar">{{ getInitials() }}</div>

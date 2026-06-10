@@ -79,6 +79,7 @@ namespace StudentAffairs.API.Services.Interfaces
     {
         Task<PagedResult<UserDto>> GetAllUsersAsync(PaginationParams paginationParams);
         Task<ApiResponse<UserDto>> GetUserByIdAsync(int id);
+        Task<ApiResponse<UserDto>> CreateEmployeeAsync(CreateEmployeeDto dto);
         Task<ApiResponse<UserDto>> UpdateUserAsync(int id, UpdateUserDto dto);
         Task<ApiResponse<bool>> DeleteUserAsync(int id);
         Task<ApiResponse<DashboardDto>> GetDashboardAsync();

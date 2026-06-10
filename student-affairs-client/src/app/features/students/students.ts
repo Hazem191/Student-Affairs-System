@@ -131,7 +131,11 @@ import { Student, Track, PagedResult } from '../../core/models/models';
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label">Full Name *</label>
-                  <input type="text" class="form-input" [(ngModel)]="form.fullName" placeholder="Full Name">
+                  <input type="text" class="form-input" [(ngModel)]="form.fullName" placeholder="Full Name"
+                         [class.error]="submitted() && !form.fullName">
+                  @if (submitted() && !form.fullName) {
+                    <div class="form-error">Full name is required</div>
+                  }
                 </div>
                 <div class="form-group">
                   <label class="form-label">Full Name (Arabic)</label>
@@ -140,7 +144,13 @@ import { Student, Track, PagedResult } from '../../core/models/models';
               </div>
               <div class="form-group">
                 <label class="form-label">Email *</label>
-                <input type="email" class="form-input" [(ngModel)]="form.email" placeholder="email@example.com">
+                <input type="email" class="form-input" [(ngModel)]="form.email" placeholder="email@example.com"
+                       [class.error]="submitted() && (!form.email || !isValidEmail(form.email))">
+                @if (submitted() && !form.email) {
+                  <div class="form-error">Email is required</div>
+                } @else if (submitted() && !isValidEmail(form.email)) {
+                  <div class="form-error">Please enter a valid email address</div>
+                }
               </div>
               <div class="form-row">
                 <div class="form-group">
@@ -191,6 +201,7 @@ export class StudentsComponent implements OnInit {
   loading = signal(true);
   saving = signal(false);
   showAddModal = signal(false);
+  submitted = signal(false);
   editingStudent = signal<Student | null>(null);
   searchTerm = '';
   filterTrackId?: number;
@@ -260,11 +271,13 @@ export class StudentsComponent implements OnInit {
   closeModal(): void {
     this.showAddModal.set(false);
     this.editingStudent.set(null);
+    this.submitted.set(false);
     this.form = { fullName: '', fullNameAr: '', email: '', phone: '', address: '', trackId: this.tracks()[0]?.id || 1, status: 'Active', imageUrl: '' };
   }
 
   saveStudent(): void {
-    if (!this.form.fullName || !this.form.email) return;
+    this.submitted.set(true);
+    if (!this.form.fullName || !this.form.email || !this.isValidEmail(this.form.email)) return;
     this.saving.set(true);
 
     const editing = this.editingStudent();
@@ -290,5 +303,10 @@ export class StudentsComponent implements OnInit {
 
   getProgressClass(value: number): string {
     return value >= 75 ? 'good' : value >= 50 ? 'warning' : 'danger';
+  }
+
+  isValidEmail(email: string): boolean {
+    if (!email) return false;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   }
 }

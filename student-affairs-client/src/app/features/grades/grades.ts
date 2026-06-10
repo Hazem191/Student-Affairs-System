@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { Track, Course, Student, Grade } from '../../core/models/models';
 
 interface StudentGradeGroup {
@@ -123,12 +124,22 @@ interface StudentGradeGroup {
                 </div>
                 <div class="form-group">
                   <label class="form-label">Max Score *</label>
-                  <input type="number" class="form-input" [(ngModel)]="form.maxScore" placeholder="100">
+                  <input type="number" class="form-input" [(ngModel)]="form.maxScore" placeholder="100"
+                         [class.error]="submitted() && (!form.maxScore || form.maxScore <= 0)">
+                  @if (submitted() && (!form.maxScore || form.maxScore <= 0)) {
+                    <div class="form-error">Max score must be a positive number</div>
+                  }
                 </div>
               </div>
               <div class="form-group">
                 <label class="form-label">Score *</label>
-                <input type="number" class="form-input" [(ngModel)]="form.score" placeholder="e.g. 85">
+                <input type="number" class="form-input" [(ngModel)]="form.score" placeholder="e.g. 85"
+                       [class.error]="submitted() && (form.score < 0 || form.score > form.maxScore)">
+                @if (submitted() && form.score < 0) {
+                  <div class="form-error">Score cannot be negative</div>
+                } @else if (submitted() && form.score > form.maxScore) {
+                  <div class="form-error">Score cannot exceed max score ({{ form.maxScore }})</div>
+                }
               </div>
               <div class="form-group">
                 <label class="form-label">Notes</label>
@@ -218,6 +229,7 @@ export class GradesComponent implements OnInit {
 
   // Modal State
   showAddModal = signal(false);
+  submitted = signal(false);
   editingGrade = signal<Grade | null>(null);
   selectedStudentName = '';
 
@@ -230,7 +242,7 @@ export class GradesComponent implements OnInit {
     notes: ''
   };
 
-  constructor(private api: ApiService, public auth: AuthService) {}
+  constructor(private api: ApiService, public auth: AuthService, private notif: NotificationService) {}
 
   ngOnInit(): void {
     this.loadInitialData();
@@ -342,11 +354,13 @@ export class GradesComponent implements OnInit {
   closeModal(): void {
     this.showAddModal.set(false);
     this.editingGrade.set(null);
+    this.submitted.set(false);
   }
 
   saveGrade(): void {
+    this.submitted.set(true);
+    if (!this.form.maxScore || this.form.maxScore <= 0) return;
     if (this.form.score < 0 || this.form.score > this.form.maxScore) {
-      alert('Score must be between 0 and the maximum score.');
       return;
     }
     this.saving.set(true);
@@ -360,6 +374,13 @@ export class GradesComponent implements OnInit {
       next: () => {
         this.saving.set(false);
         this.closeModal();
+        this.notif.notifyGradeSaved(
+          this.selectedStudentName,
+          this.filteredCourses().find(c => c.id === this.selectedCourseId)?.name || '',
+          this.form.gradeType,
+          this.form.score,
+          this.form.maxScore
+        );
         this.loadGradesSheet();
       },
       error: () => {
@@ -371,6 +392,9 @@ export class GradesComponent implements OnInit {
 
   deleteGrade(id: number): void {
     if (!confirm('Are you sure you want to delete this grade record?')) return;
-    this.api.deleteGrade(id).subscribe(() => this.loadGradesSheet());
+    this.api.deleteGrade(id).subscribe(() => {
+      this.notif.notifyGradeDeleted('');
+      this.loadGradesSheet();
+    });
   }
 }

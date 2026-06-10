@@ -32,6 +32,15 @@ namespace StudentAffairs.API.Controllers
             return Ok(result);
         }
 
+        [HttpPost("users")]
+        public async Task<IActionResult> CreateEmployee([FromBody] CreateEmployeeDto dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+            var result = await _adminService.CreateEmployeeAsync(dto);
+            if (!result.Success) return BadRequest(result);
+            return CreatedAtAction(nameof(GetUserById), new { id = result.Data!.Id }, result);
+        }
+
         [HttpPut("users/{id}")]
         public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserDto dto)
         {

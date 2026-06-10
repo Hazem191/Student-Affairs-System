@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { LanguageService } from '../../core/services/language.service';
 import { Course, Track } from '../../core/models/models';
 
 @Component({
@@ -48,8 +49,8 @@ import { Course, Track } from '../../core/models/models';
           <table>
             <thead>
               <tr>
-                <th>Course Name</th>
-                <th>Arabic Name</th>
+                <th>{{ lang.currentLang() === 'ar' ? 'اسم المادة' : 'Course Name' }}</th>
+                <th>{{ lang.currentLang() === 'ar' ? 'الاسم بالإنجليزية' : 'Arabic Name' }}</th>
                 <th>Track</th>
                 <th>Max Grade</th>
                 <th>Students Enrolled</th>
@@ -61,10 +62,10 @@ import { Course, Track } from '../../core/models/models';
               @for (c of courses(); track c.id) {
                 <tr>
                   <td>
-                    <span style="font-weight:600;color:var(--text-primary);">{{ c.name }}</span>
+                    <span style="font-weight:600;color:var(--text-primary);">{{ lang.currentLang() === 'ar' ? c.nameAr : c.name }}</span>
                     <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">{{ c.description }}</p>
                   </td>
-                  <td>{{ c.nameAr }}</td>
+                  <td>{{ lang.currentLang() === 'ar' ? c.name : c.nameAr }}</td>
                   <td><span class="badge badge-primary">{{ c.trackName }}</span></td>
                   <td><span class="badge badge-info">{{ c.maxGrade }} pts</span></td>
                   <td>
@@ -117,30 +118,50 @@ import { Course, Track } from '../../core/models/models';
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label">Course Name (EN) *</label>
-                  <input type="text" class="form-input" [(ngModel)]="form.name" placeholder="Course Name">
+                  <input type="text" class="form-input" [(ngModel)]="form.name" placeholder="Course Name"
+                         [class.error]="submitted() && !form.name">
+                  @if (submitted() && !form.name) {
+                    <div class="form-error">Course name (EN) is required</div>
+                  }
                 </div>
                 <div class="form-group">
                   <label class="form-label">Course Name (Arabic) *</label>
-                  <input type="text" class="form-input" [(ngModel)]="form.nameAr" placeholder="اسم المادة" dir="rtl">
+                  <input type="text" class="form-input" [(ngModel)]="form.nameAr" placeholder="اسم المادة" dir="rtl"
+                         [class.error]="submitted() && !form.nameAr">
+                  @if (submitted() && !form.nameAr) {
+                    <div class="form-error">Course name (Arabic) is required</div>
+                  }
                 </div>
               </div>
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label">Max Grade *</label>
-                  <input type="number" class="form-input" [(ngModel)]="form.maxGrade" placeholder="100">
+                  <input type="number" class="form-input" [(ngModel)]="form.maxGrade" placeholder="100"
+                         [class.error]="submitted() && (!form.maxGrade || form.maxGrade <= 0)">
+                  @if (submitted() && (!form.maxGrade || form.maxGrade <= 0)) {
+                    <div class="form-error">Max grade must be a positive number</div>
+                  }
                 </div>
                 <div class="form-group">
                   <label class="form-label">Track *</label>
-                  <select class="form-select" [(ngModel)]="form.trackId">
+                  <select class="form-select" [(ngModel)]="form.trackId"
+                          [class.error]="submitted() && !form.trackId">
                     @for (t of tracks(); track t.id) {
                       <option [ngValue]="t.id">{{ t.name }}</option>
                     }
                   </select>
+                  @if (submitted() && !form.trackId) {
+                    <div class="form-error">Track is required</div>
+                  }
                 </div>
               </div>
               <div class="form-group">
-                <label class="form-label">Description</label>
-                <textarea class="form-input" [(ngModel)]="form.description" placeholder="Course Description"></textarea>
+                <label class="form-label">Description *</label>
+                <textarea class="form-input" [(ngModel)]="form.description" placeholder="Course Description"
+                          [class.error]="submitted() && !form.description"></textarea>
+                @if (submitted() && !form.description) {
+                  <div class="form-error">Description is required</div>
+                }
               </div>
               <div class="form-group flex gap-8" style="align-items:center;">
                 <input type="checkbox" id="courseActive" [(ngModel)]="form.isActive" style="width:18px;height:18px;cursor:pointer;">
@@ -166,6 +187,7 @@ export class CoursesComponent implements OnInit {
   loading = signal(true);
   saving = signal(false);
   showAddModal = signal(false);
+  submitted = signal(false);
   editingCourse = signal<Course | null>(null);
   searchTerm = '';
   filterTrackId?: number;
@@ -182,7 +204,7 @@ export class CoursesComponent implements OnInit {
     isActive: true
   };
 
-  constructor(public auth: AuthService, private api: ApiService) {}
+  constructor(public auth: AuthService, private api: ApiService, public lang: LanguageService) {}
 
   ngOnInit(): void {
     this.loadTracks();
@@ -249,6 +271,7 @@ export class CoursesComponent implements OnInit {
   closeModal(): void {
     this.showAddModal.set(false);
     this.editingCourse.set(null);
+    this.submitted.set(false);
     this.form = {
       name: '',
       nameAr: '',
@@ -260,7 +283,8 @@ export class CoursesComponent implements OnInit {
   }
 
   saveCourse(): void {
-    if (!this.form.name || !this.form.nameAr) return;
+    this.submitted.set(true);
+    if (!this.form.name || !this.form.nameAr || !this.form.description || !this.form.maxGrade || this.form.maxGrade <= 0 || !this.form.trackId) return;
     this.saving.set(true);
 
     const editing = this.editingCourse();

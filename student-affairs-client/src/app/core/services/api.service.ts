@@ -185,6 +185,10 @@ export class ApiService {
   }
 
   // ========== ADMIN ==========
+  createEmployee(data: any): Observable<ApiResponse<User>> {
+    return this.http.post<ApiResponse<User>>(`${this.BASE}/admin/users`, data);
+  }
+
   getUsers(p: PaginationParams): Observable<PagedResult<User>> {
     return this.http.get<PagedResult<User>>(`${this.BASE}/admin/users`, {
       params: this.buildParams(p)

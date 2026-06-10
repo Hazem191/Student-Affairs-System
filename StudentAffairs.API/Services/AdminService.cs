@@ -60,6 +60,32 @@ namespace StudentAffairs.API.Services
             return ApiResponse<UserDto>.SuccessResponse(_mapper.Map<UserDto>(user));
         }
 
+        public async Task<ApiResponse<UserDto>> CreateEmployeeAsync(CreateEmployeeDto dto)
+        {
+            if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
+                return ApiResponse<UserDto>.ErrorResponse("Email already exists");
+
+            var role = UserRole.Employee;
+            if (!string.IsNullOrEmpty(dto.Role) && Enum.TryParse<UserRole>(dto.Role, true, out var parsedRole))
+                role = parsedRole;
+
+            var user = new User
+            {
+                FullName = dto.FullName,
+                Email = dto.Email,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+                Role = role,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            _context.Users.Add(user);
+            await _context.SaveChangesAsync();
+
+            return ApiResponse<UserDto>.SuccessResponse(_mapper.Map<UserDto>(user), "Employee created successfully");
+        }
+
         public async Task<ApiResponse<UserDto>> UpdateUserAsync(int id, UpdateUserDto dto)
         {
             var user = await _context.Users.FindAsync(id);

@@ -18,6 +18,7 @@ namespace StudentAffairs.API.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAll([FromQuery] PaginationParams p)
         {
             var result = await _trackService.GetAllAsync(p);
@@ -33,7 +34,7 @@ namespace StudentAffairs.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Employee,Admin")]
         public async Task<IActionResult> Create([FromBody] CreateTrackDto dto)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -43,7 +44,7 @@ namespace StudentAffairs.API.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Employee,Admin")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateTrackDto dto)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);

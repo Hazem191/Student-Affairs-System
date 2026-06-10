@@ -1,7 +1,9 @@
-import { Component, signal, computed, effect } from '@angular/core';
+import { Component, signal, computed, effect, HostListener } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
-import { ApiService } from './core/services/api.service';
+import { LanguageService } from './core/services/language.service';
+import { NotificationService } from './core/services/notification.service';
+import { ThemeService } from './core/services/theme.service';
 import { Notification } from './core/models/models';
 import { CommonModule } from '@angular/common';
 
@@ -13,23 +15,20 @@ import { CommonModule } from '@angular/common';
 })
 export class App {
   sidebarOpen = signal(false);
-  currentLang = signal<'en' | 'ar'>('en');
 
-  notifications = signal<Notification[]>([]);
-  unreadCount = signal<number>(0);
-  showNotifications = signal<boolean>(false);
-
-  constructor(public auth: AuthService, private api: ApiService, private router: Router) {
-    const savedLang = localStorage.getItem('lang') as 'en' | 'ar';
-    if (savedLang) this.currentLang.set(savedLang);
-
-    // Reactively load notifications when logged in
+  constructor(
+    public auth: AuthService,
+    public lang: LanguageService,
+    public notif: NotificationService,
+    public theme: ThemeService,
+    private router: Router
+  ) {
+    // Reactively start/stop notification polling when login state changes
     effect(() => {
       if (this.auth.isLoggedIn()) {
-        this.loadNotifications();
+        this.notif.startPolling();
       } else {
-        this.unreadCount.set(0);
-        this.notifications.set([]);
+        this.notif.clear();
       }
     });
   }
@@ -44,14 +43,11 @@ export class App {
   }
 
   toggleLang(): void {
-    const newLang = this.currentLang() === 'en' ? 'ar' : 'en';
-    this.currentLang.set(newLang);
-    localStorage.setItem('lang', newLang);
-    document.documentElement.dir = newLang === 'ar' ? 'rtl' : 'ltr';
-    document.documentElement.lang = newLang;
+    this.lang.toggleLang();
   }
 
   logout(): void {
+    this.notif.clear();
     this.auth.logout();
   }
 
@@ -60,33 +56,26 @@ export class App {
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
   }
 
-  loadNotifications(): void {
-    if (!this.auth.isLoggedIn()) return;
-    this.api.getUnreadCount().subscribe(res => {
-      this.unreadCount.set(res.data || 0);
-    });
-    this.api.getNotifications({ pageNumber: 1, pageSize: 5 }).subscribe(res => {
-      this.notifications.set(res.items);
-    });
-  }
-
   toggleNotifications(): void {
-    this.showNotifications.update(v => !v);
-    if (this.showNotifications()) {
-      this.loadNotifications();
-    }
+    this.notif.toggleNotifications();
   }
 
   markAsRead(n: Notification): void {
-    if (n.isRead) return;
-    this.api.markAsRead(n.id).subscribe(() => {
-      this.loadNotifications();
-    });
+    this.notif.markAsRead(n);
   }
 
   markAllAsRead(): void {
-    this.api.markAllAsRead().subscribe(() => {
-      this.loadNotifications();
-    });
+    this.notif.markAllAsRead();
+  }
+
+  // Close notifications dropdown when clicking outside
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.notif.showNotifications()) {
+      const target = event.target as HTMLElement;
+      if (!target.closest('.notifications-dropdown') && !target.closest('.notification-bell-btn')) {
+        this.notif.closeNotifications();
+      }
+    }
   }
 }

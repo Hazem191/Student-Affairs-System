@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { Course, Track, Student, Attendance } from '../../core/models/models';
 
 interface AttendanceEntry {
@@ -162,7 +163,7 @@ export class AttendanceComponent implements OnInit {
   loading = signal(false);
   saving = signal(false);
 
-  constructor(private api: ApiService, public auth: AuthService) {}
+  constructor(private api: ApiService, public auth: AuthService, private notif: NotificationService) {}
 
   ngOnInit(): void {
     this.loadInitialData();
@@ -273,6 +274,11 @@ export class AttendanceComponent implements OnInit {
       next: () => {
         this.saving.set(false);
         alert('Attendance saved successfully!');
+        this.notif.notifyAttendanceSaved(
+          this.filteredCourses().find(c => c.id === this.selectedCourseId)?.name || '',
+          this.entries().length,
+          this.selectedDate
+        );
         this.loadAttendanceSheet();
       },
       error: (err) => {

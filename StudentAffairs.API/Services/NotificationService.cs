@@ -113,7 +113,7 @@ namespace StudentAffairs.API.Services
                     var allUsers = admins.Concat(employees);
                     foreach (var user in allUsers)
                     {
-                        var exists = await _context.Notifications.AnyAsync(n => n.UserId == user.Id && n.Title == title && !n.IsRead);
+                        var exists = await _context.Notifications.AnyAsync(n => n.UserId == user.Id && n.Title == title);
                         if (!exists)
                         {
                             await CreateNotificationAsync(
